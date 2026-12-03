@@ -390,6 +390,8 @@ moist_ht_aft <- moist_ht_df |>
   filter(Date.x == as.Date("2026-10-15")) |> 
   select(Date.x, Treatment, Block, mean_moist, Seedling_Ht_cm) 
 
+mean(moist_ht_bef$mean_moist)
+mean(moist_ht_aft$mean_moist)
 
 moist_ht_bef.lm <- lm(Seedling_Ht_cm ~ mean_moist, data = moist_ht_bef)
 moist_ht_bef.lm
@@ -409,7 +411,7 @@ before_moisture <- ggplot(moist_ht_bef) +
   geom_smooth(method = "lm", se = FALSE) + 
   xlab(label = "Mean Moisture") + 
   ylab(label = "Seedling Height (cm)") + 
-  annotate("text", x = 3, y = 55, label = "B.") 
+  annotate("text", x = 2.5, y = 55, label = "B.") 
 
 plot(before_moisture)
 
