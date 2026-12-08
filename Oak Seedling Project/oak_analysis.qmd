@@ -41,8 +41,6 @@ library(readxl)
 ```{r}
 setwd("~/Documents/GitHub/IntroQuantF26/Oak Seedling Project")
 
-citation()
-
 Height_Data_Raw <- 
   read_excel("Oak Data Entry MCRS Field Trip.xlsx", 
              sheet = "Seedling Heights")
@@ -427,6 +425,12 @@ after_moisture <- ggplot(moist_ht_aft) +
   annotate("text", x = 13, y = 57, label = "Seedling Height (cm) = 0.9x + 5.17") 
 
 plot(after_moisture) 
+```
+
+Citation
+
+```{r}
+citation()
 ```
 
 ```{r}

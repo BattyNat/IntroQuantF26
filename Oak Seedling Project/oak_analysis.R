@@ -6,8 +6,6 @@ library(readxl)
 ## -----------------------------------------------------------------------------------------------
 setwd("~/Documents/GitHub/IntroQuantF26/Oak Seedling Project")
 
-citation()
-
 Height_Data_Raw <- 
   read_excel("Oak Data Entry MCRS Field Trip.xlsx", 
              sheet = "Seedling Heights")
@@ -227,7 +225,6 @@ mean_alive_height <- alive_height |>
   select(!Seedling_Ht_cm) |> 
   unique()
 
-
 height_plot <- ggplot(mean_alive_height) + 
   aes(x = Treatment, y = (mean_height), fill = Treatment) + 
   ylab(label = "Mean Height (cm)") +
@@ -260,12 +257,10 @@ TukeyHSD(aov(log(Seedling_Ht_cm) ~ Treatment, data = alive_height))
 
 
 ## -----------------------------------------------------------------------------------------------
-
 moist_wanted <- moist_wanted |> 
 mutate(Date = if_else(Date == as.Date("2026-10-21"), #changed to correct date
                           as.Date("2026-10-15"), 
                           Date))
-
 
 moist_wanted <- moist_wanted |> 
   rename(Treatment = treatment) #renaming col 
@@ -294,13 +289,11 @@ moist_wanted <- moist_wanted |>
 #adding in correct mean data (dt_blk_2)
 moist_wanted <- rbind(moist_wanted, dt_blk_2)
 
-
 moist_ht_df <- full_join(moist_wanted, alive_height, by = join_by("Block", "Treatment")) #joining height and moisture dfs  
 
 moist_ht_df <- moist_ht_df |> 
   select(Treatment, Block, Seedling_Ht_cm, mean_moist, Date.x) |> 
   drop_na() #got rid of any NA values within height OR moisture
-
 
 moist_ht_bef <- moist_ht_df |> 
   filter(Date.x == as.Date("2026-10-08")) |> #filtering for dates before the rain event
@@ -334,10 +327,7 @@ before_moisture <- ggplot(moist_ht_bef) +
   annotate("text", x = 2.11, y = 54, label = "R-squared = 0.039") +
   annotate("text", x = 2.11, y = 52, label = "p-value = 0.178") +
   annotate("text", x = 2.11, y = 56, label = "Seedling Height (cm) = -3.5x + 22.5") 
-
-
 plot(before_moisture)
-
 
 after_moisture <- ggplot(moist_ht_aft) + 
   aes(x = mean_moist, y = Seedling_Ht_cm) +
@@ -349,8 +339,13 @@ after_moisture <- ggplot(moist_ht_aft) +
   annotate("text", x = 13, y = 53, label = "p-value = 0.07") +
   annotate("text", x = 13, y = 57, label = "Seedling Height (cm) = 0.9x + 5.17") 
 
-
 plot(after_moisture) 
 
-?annotate
+
+## -----------------------------------------------------------------------------------------------
+citation()
+
+
+## -----------------------------------------------------------------------------------------------
+knitr::purl("oak_analysis.qmd")
 
