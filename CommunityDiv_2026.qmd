@@ -49,7 +49,7 @@ library(vegan)
 We might have information about a community in a single sample. This dataframe has a lot of information about the taxa present in the sample, as well as counts of each taxon.
 
 ```{r}
-Freshies <- read.csv(file = "Freshwater_Invertebrates.csv")
+Freshies <- read.csv(file = "Demo Data Files/Freshwater_Invertebrates.csv")
 
 glimpse(Freshies)
 load("S4E2e.RData")
