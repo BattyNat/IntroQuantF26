@@ -295,17 +295,6 @@ levels(alive_height$Treatment) #it worked yay!
 Graph
 
 ```{r}
-height_plot <- ggplot(alive_height) + 
-  aes(x = Treatment, y = Seedling_Ht_cm, fill = Treatment) + 
-  ylab(label = "Height (cm)") +
-  geom_boxplot() +
-  theme_classic() +
-  geom_jitter() + 
-  annotate("text", x = 3.5, y = 55, label = "A.") 
-
-  
-
-print(height_plot)
 
 alive_height |> #counting obs of each treatment
 count(Treatment) #sample sizes are relatively equal
@@ -313,10 +302,25 @@ count(Treatment) #sample sizes are relatively equal
 mean_alive_height <- alive_height |> 
   select(Treatment, Seedling_Ht_cm) |> 
   group_by(Treatment) |> 
-  mutate(mean_height = mean(Seedling_Ht_cm)) |> 
+  mutate(mean_height = mean(Seedling_Ht_cm), #creating mean and se of height
+         se = sd(Seedling_Ht_cm)/sqrt(n())) |> 
   select(!Seedling_Ht_cm) |> 
   unique()
 
+
+height_plot <- ggplot(mean_alive_height) + 
+  aes(x = Treatment, y = (mean_height), fill = Treatment) + 
+  ylab(label = "Mean Height (cm)") +
+  geom_col() + 
+  geom_errorbar(aes(ymin = (mean_height - se), ymax = (mean_height + se)), width = 0.2) + 
+  geom_text(
+    label = c("A", "B", "AB"), #labeling which treatments are dif from each other
+    aes(y = mean_height+se, x = Treatment), 
+    vjust = -1, 
+    size = 3) + 
+  ylim(0, 30) 
+
+plot(height_plot)
 ```
 
 Analysis
@@ -324,11 +328,11 @@ Analysis
 ```{r}
 aov_model_height <- lm(log(Seedling_Ht_cm) ~ Treatment, data = alive_height)
 
-plot(aov_model_height)
+plot(aov_model_height, which = 2)
 
-shapiro.test(aov_model_height$residuals) #when not logged, p-value = 0.004
+shapiro.test(aov_model_height$residuals) #when not logged, p-value = 0.004, log = 0.01 BUT observations are above 50, shapiro test not appropriate
 
-bartlett.test(log(Seedling_Ht_cm) ~ Treatment, data = alive_height) #variance is not equal among #all treatments, p-value = 0.1007
+bartlett.test(log(Seedling_Ht_cm) ~ Treatment, data = alive_height) #variance is not equal among #all treatments, p-value = 0.0003
 
 anova(aov_model_height) #mean height does differ between microhabitat
 
@@ -360,8 +364,8 @@ moist_wanted <- moist_wanted |>
   filter(mean_moist > 0.0) #removing wonky 0 moisture value since it is the same of two treatment/block, duplicate recording
 
 dt_blk_2 <- moist_wanted |> 
-  filter((Treatment == "DT" & Block == "002") | (Treatment == "AC" & Block == "008")) |> #isolating weird duplicate rows
-  group_by(Treatment, Date, Block) |> 
+  filter((Treatment == "DT" & Block == "002") | (Treatment == "AC" & Block == "008")) |>  #isolating weird duplicate rows
+  group_by(Treatment, Date, Block)  |> 
   summarize(mean_moist = mean(mean_moist)) #now have mean of duplicates
 
 #filtering out weird duplicates from moist_wanted
@@ -383,35 +387,40 @@ moist_ht_df <- moist_ht_df |>
 
 
 moist_ht_bef <- moist_ht_df |> 
-  filter(Date.x == as.Date("2026-10-08")) |> 
+  filter(Date.x == as.Date("2026-10-08")) |> #filtering for dates before the rain event
   select(Date.x, Treatment, Block, mean_moist, Seedling_Ht_cm) 
 
 moist_ht_aft <- moist_ht_df |> 
-  filter(Date.x == as.Date("2026-10-15")) |> 
+  filter(Date.x == as.Date("2026-10-15")) |> #filtering for dates after the rain event
   select(Date.x, Treatment, Block, mean_moist, Seedling_Ht_cm) 
 
-mean(moist_ht_bef$mean_moist)
-mean(moist_ht_aft$mean_moist)
+mean(moist_ht_bef$mean_moist) #finding mean moisture before rain
+mean(moist_ht_aft$mean_moist)#finding mean moisture after rain
 
-moist_ht_bef.lm <- lm(Seedling_Ht_cm ~ mean_moist, data = moist_ht_bef)
+#linear model, height explained by moisture before rain
+moist_ht_bef.lm <- lm((Seedling_Ht_cm) ~ mean_moist, data = moist_ht_bef)
 moist_ht_bef.lm
 summary(moist_ht_bef.lm)
 
-moist_ht_aft.lm <- lm(Seedling_Ht_cm ~ mean_moist, data = moist_ht_aft)
+#linear model, height explained by moisture after rain
+moist_ht_aft.lm <- lm((Seedling_Ht_cm) ~ mean_moist, data = moist_ht_aft)
 moist_ht_aft.lm
 summary(moist_ht_aft.lm)
 ```
 
-Graph
+Linear Regression Graphs
 
 ```{r}
 before_moisture <- ggplot(moist_ht_bef) + 
   aes(x = mean_moist, y = Seedling_Ht_cm) +
   geom_point() + 
-  geom_smooth(method = "lm", se = FALSE) + 
-  xlab(label = "Mean Moisture") + 
+  geom_smooth(method = "lm", linetype = "dashed", se = FALSE) + 
+  xlab(label = "Mean Volumetric Water Content (%)") + 
   ylab(label = "Seedling Height (cm)") + 
-  annotate("text", x = 2.5, y = 55, label = "B.") 
+  annotate("text", x = 2.11, y = 54, label = "R-squared = 0.039") +
+  annotate("text", x = 2.11, y = 52, label = "p-value = 0.178") +
+  annotate("text", x = 2.11, y = 56, label = "Seedling Height (cm) = -3.5x + 22.5") 
+
 
 plot(before_moisture)
 
@@ -419,10 +428,13 @@ plot(before_moisture)
 after_moisture <- ggplot(moist_ht_aft) + 
   aes(x = mean_moist, y = Seedling_Ht_cm) +
   geom_point() + 
-  geom_smooth(method = "lm", se = FALSE) + 
-  xlab(label = "Mean Moisture") + 
+  geom_smooth(method = "lm", linetype = "dashed", se = FALSE) + 
+  xlab(label = "Mean Volumetric Water Content (%)") + 
   ylab(label = "Seedling Height (cm)") + 
-  annotate("text", x = 15, y = 55, label = "C.")
+  annotate("text", x = 13, y = 55, label = "R-squared = 0.079") +
+  annotate("text", x = 13, y = 53, label = "p-value = 0.07") +
+  annotate("text", x = 13, y = 57, label = "Seedling Height (cm) = 0.9x + 5.17") 
+
 
 plot(after_moisture) 
 
