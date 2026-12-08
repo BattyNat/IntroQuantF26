@@ -302,8 +302,9 @@ count(Treatment) #sample sizes are relatively equal
 mean_alive_height <- alive_height |> 
   select(Treatment, Seedling_Ht_cm) |> 
   group_by(Treatment) |> 
-  mutate(mean_height = mean(Seedling_Ht_cm), #creating mean and se of height
-         se = sd(Seedling_Ht_cm)/sqrt(n())) |> 
+  mutate(mean_height = mean(Seedling_Ht_cm), #creating mean, sd, and se of height
+         sd = sd(Seedling_Ht_cm),
+         se = sd(Seedling_Ht_cm)/sqrt(n()))|> 
   select(!Seedling_Ht_cm) |> 
   unique()
 
