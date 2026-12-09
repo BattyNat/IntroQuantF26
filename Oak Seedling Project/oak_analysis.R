@@ -1,6 +1,8 @@
 ## -----------------------------------------------------------------------------------------------
 library(tidyverse)
 library(readxl)
+library(broom)
+library(kableExtra)
 
 
 ## -----------------------------------------------------------------------------------------------
@@ -216,26 +218,29 @@ levels(alive_height$Treatment) #it worked yay!
 alive_height |> #counting obs of each treatment
 count(Treatment) #sample sizes are relatively equal
 
+alive_height <- alive_height %>%
+  mutate(height_log = log(Seedling_Ht_cm)) #logging height
+
 mean_alive_height <- alive_height |> 
-  select(Treatment, Seedling_Ht_cm) |> 
+  select(Treatment, height_log) |> 
   group_by(Treatment) |> 
-  mutate(mean_height = mean(Seedling_Ht_cm), #creating mean, sd, and se of height
-         sd = sd(Seedling_Ht_cm),
-         se = sd(Seedling_Ht_cm)/sqrt(n()))|> 
-  select(!Seedling_Ht_cm) |> 
+  mutate(mean_height_log = mean(height_log), #creating mean, sd, and se of height
+         sd = sd(height_log),
+         se = sd(height_log)/sqrt(n()))|> 
+  select(!height_log) |> 
   unique()
 
 height_plot <- ggplot(mean_alive_height) + 
-  aes(x = Treatment, y = (mean_height), fill = Treatment) + 
-  ylab(label = "Mean Height (cm)") +
+  aes(x = Treatment, y = (mean_height_log), fill = Treatment) + 
+  ylab(label = "log(Mean Height (cm))") +
   geom_col() + 
-  geom_errorbar(aes(ymin = (mean_height - se), ymax = (mean_height + se)), width = 0.2) + 
+  geom_errorbar(aes(ymin = (mean_height_log - se), ymax = (mean_height_log + se)), width = 0.2) + 
   geom_text(
     label = c("A", "B", "AB"), #labeling which treatments are dif from each other
-    aes(y = mean_height+se, x = Treatment), 
+    aes(y = mean_height_log + se, x = Treatment), 
     vjust = -1, 
     size = 3) + 
-  ylim(0, 30) 
+  ylim(0, 4) 
 
 plot(height_plot)
 
@@ -249,11 +254,31 @@ shapiro.test(aov_model_height$residuals) #when not logged, p-value = 0.004, log 
 
 bartlett.test(log(Seedling_Ht_cm) ~ Treatment, data = alive_height) #variance is not equal among #all treatments, p-value = 0.0003
 
-anova(aov_model_height) #mean height does differ between microhabitat
+aov_table <- anova(aov_model_height) #mean height does differ between microhabitat
+
+anova_table <- tidy(aov_table) |> 
+  kable(
+    format = "html", 
+    digits = 3,
+    col.names = c("Treatment", "DF", "SUM SQ", "Mean SQ", "F", "P"),
+    caption = "One-way ANOVA Results"
+  )
+
+save_kable(anova_table, file = "aov_table.html") #saving anova table
 
 #which treatment is different?
-TukeyHSD(aov(log(Seedling_Ht_cm) ~ Treatment, data = alive_height))
+tukeyHSD_df <- TukeyHSD(aov(log(Seedling_Ht_cm) ~ Treatment, data = alive_height))
 #open space differs!
+
+tukey_table <- tidy(tukeyHSD_df) |> 
+  kable(
+    format = "html", 
+    digits = 3,
+    col.names = c("Term", "Treatment", "null", "Estimate", "conf.low", "conf.high", "adj.p.value"),
+    caption = "TukeyHSD Results"
+  )
+
+save_kable(tukey_table, file = "tukey_table.html") #saving tukey table
 
 
 ## -----------------------------------------------------------------------------------------------
